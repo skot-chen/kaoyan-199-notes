@@ -133,6 +133,18 @@ textarea{width:100%;font:inherit;font-size:15px;border:1.5px solid var(--line);b
 .blk .acts{margin:6px 0 0 26px}
 .blk .acts button{padding:5px 10px;font-size:14px}
 .blk.ok p{color:var(--sub);text-decoration:line-through}
+.qzpill{border:1px solid var(--acc);background:var(--acc-soft);color:var(--acc);border-radius:999px;padding:3px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-left:auto}
+.qzpill.done{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.qzbar{display:block;height:8px;background:var(--code);border-radius:4px;overflow:hidden;margin:6px 0}
+.qzbar span{display:block;height:100%;background:var(--acc)}
+.qzhead .row{flex-wrap:wrap}
+.qzgoal button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:3px 10px;margin-left:4px;font:inherit;font-size:13px;cursor:pointer}
+.qzgoal button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.qzms{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;font-size:13.5px}
+.qzm .qzbar{height:6px}
+.qzm .qzbar span{background:var(--ok)}
+.totop{position:fixed;right:20px;bottom:20px;z-index:9;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none}
+.totop.show{display:block}
 @media print{header,.tools,label.chk{display:none}section{display:block!important}.card{break-inside:avoid}}
 </style>
 </head>
@@ -142,6 +154,7 @@ textarea{width:100%;font:inherit;font-size:15px;border:1.5px solid var(--line);b
   <div class="top"><h1>管综199 速记</h1><span class="days" id="days"></span></div>
   <nav role="tablist" id="tabs">
    <button role="tab" data-t="sprint">35天冲刺</button>
+   <button role="tab" data-t="quiz">每日刷题</button>
    <button role="tab" data-t="plan">考场策略</button>
    <button role="tab" data-t="math">数学邪修</button>
    <button role="tab" data-t="logic">逻辑</button>
@@ -161,6 +174,7 @@ textarea{width:100%;font:inherit;font-size:15px;border:1.5px solid var(--line);b
 
 <!-- ============ 35 天冲刺 ============ -->
 <section id="sprint"><div id="sprintbox"></div></section>
+<section id="quiz"><div id="qzbox"></div></section>
 
 <!-- ============ 考场策略 ============ -->
 <section id="plan">
@@ -1091,5 +1105,6 @@ x 乘 4/x = 4，乘积固定 → 最小值 = 2√4 = <b>4</b>（x = 2 时取到�
 </script>
 <script src="writing.js"></script>
 <script src="sprint.js"></script>
+<script src="quiz.js"></script>
 </body>
 </html>
