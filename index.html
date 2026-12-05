@@ -133,6 +133,23 @@ textarea{width:100%;font:inherit;font-size:15px;border:1.5px solid var(--line);b
 .blk .acts{margin:6px 0 0 26px}
 .blk .acts button{padding:5px 10px;font-size:14px}
 .blk.ok p{color:var(--sub);text-decoration:line-through}
+.setbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:13px;cursor:pointer;margin-left:8px}
+.setp{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;margin:8px 0}
+.setrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0}
+.setrow+.setrow{border-top:1px dashed var(--line)}
+.setrow input[type=date]{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.setrow label.wbtn{cursor:pointer}
+.lqstem p{margin:6px 0}.lqstem .ltab{border-collapse:collapse;margin:8px 0;font-size:14px}
+.ltab td{border:1px solid var(--line);padding:4px 8px;text-align:center;min-width:28px}
+.lfig svg{max-width:100%;height:auto;background:#fff;border-radius:8px}
+.lqex{background:var(--code);border-radius:8px;padding:8px 12px;margin-top:8px}.lqex p{margin:4px 0}
+.lqtime{font-variant-numeric:tabular-nums;font-weight:600}.lqtime.over{color:var(--acc)}
+.lqgrid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.lqgrid button{min-width:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 6px;font:inherit;font-size:13px;cursor:pointer}
+.lqgrid button.ok{border-color:var(--ok);background:var(--ok-soft)}.lqgrid button.no{border-color:var(--acc);background:var(--acc-soft)}
+.lqgrid button.has{border-color:var(--sub);font-weight:600}.lqgrid button.cur{outline:2px solid var(--acc)}
+.lqyears{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lqyears button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px;font:inherit;cursor:pointer;text-align:left}
 .qzpill{border:1px solid var(--acc);background:var(--acc-soft);color:var(--acc);border-radius:999px;padding:3px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-left:auto}
 .qzpill.done{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
 .qzbar{display:block;height:8px;background:var(--code);border-radius:4px;overflow:hidden;margin:6px 0}
@@ -151,7 +168,11 @@ textarea{width:100%;font:inherit;font-size:15px;border:1.5px solid var(--line);b
 <body>
 <header>
  <div class="wrap">
-  <div class="top"><h1>管综199 速记</h1><span class="days" id="days"></span></div>
+  <div class="top"><h1>管综199 速记</h1><span class="days" id="days"></span><button class="setbtn" id="setbtn" title="考试日期、进度备份">⚙ 设置</button></div>
+  <div class="setp" id="setp" hidden>
+   <div class="setrow"><b>考试日期</b><input type="date" id="exdate"><button class="wbtn pri" id="exsave">保存</button><span class="small">每年 12 月下旬，以准考证为准。改了日期，35 天冲刺会按新日期重新排，打勾记录清空。</span></div>
+   <div class="setrow"><b>进度备份</b><button class="wbtn" id="bkout">下载备份文件</button><label class="wbtn" for="bkin">从文件恢复</label><input type="file" id="bkin" accept=".json,application/json" hidden><span class="small">做题记录只存在这台电脑的这个浏览器里。换电脑、换浏览器或清缓存前，先下载备份。</span></div>
+  </div>
   <nav role="tablist" id="tabs">
    <button role="tab" data-t="sprint">35天冲刺</button>
    <button role="tab" data-t="quiz">每日刷题</button>
@@ -160,6 +181,7 @@ textarea{width:100%;font:inherit;font-size:15px;border:1.5px solid var(--line);b
    <button role="tab" data-t="logic">逻辑</button>
    <button role="tab" data-t="write">写作</button>
    <button role="tab" data-t="days5">5天背完</button>
+   <button role="tab" data-t="lq">逻辑真题</button>
    <button role="tab" data-t="drill">真题练习</button>
    <button role="tab" data-t="daily">每日写作</button>
   </nav>
@@ -905,6 +927,9 @@ x 乘 4/x = 4，乘积固定 → 最小值 = 2√4 = <b>4</b>（x = 2 时取到�
 
 <!-- ============ 每日写作 ============ -->
 <section id="daily"><div id="wbox"></div></section>
+
+<!-- ============ 逻辑真题 ============ -->
+<section id="lq"><div id="lqbox"></div></section>
 </main>
 
 <script>
@@ -913,6 +938,13 @@ x 乘 4/x = 4，乘积固定 → 最小值 = 2√4 = <b>4</b>（x = 2 时取到�
   function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
   function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
   var st=load();
+
+  // 考试日期：存在 st.exam（YYYY-MM-DD），没设过就用默认值
+  var DEF_EXAM="2026-12-26";
+  function pd(x){return String(x).padStart(2,"0")}
+  function ymd(d){return d.getFullYear()+"-"+pd(d.getMonth()+1)+"-"+pd(d.getDate())}
+  function exam(){var p=(st.exam||DEF_EXAM).split("-");return new Date(+p[0],p[1]-1,+p[2])}
+  var today0=new Date();today0.setHours(0,0,0,0);
 
   // tabs
   var tabs=document.querySelectorAll("#tabs button");
@@ -923,7 +955,7 @@ x 乘 4/x = 4，乘积固定 → 最小值 = 2√4 = <b>4</b>（x = 2 时取到�
   }
   tabs.forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
   var h=location.hash.slice(1);
-  var before=new Date()<new Date(2026,11,27);
+  var before=today0<=exam();
   show(document.getElementById(h)?h:(before?"sprint":(st.tab&&document.getElementById(st.tab)?st.tab:"plan")));
 
   // done checkboxes
@@ -1083,7 +1115,7 @@ x 乘 4/x = 4，乘积固定 → 最小值 = 2√4 = <b>4</b>（x = 2 时取到�
     }
   });
   refreshProg();render();
-  window.K199={st:st,save:function(){save(st)},show:show};
+  window.K199={st:st,save:function(){save(st)},show:show,exam:exam,ymd:ymd};
 
   // answer stats (2009–2026, counted from the answer keys)
   function bars(id,data,total){
@@ -1097,14 +1129,37 @@ x 乘 4/x = 4，乘积固定 → 最小值 = 2√4 = <b>4</b>（x = 2 时取到�
   bars("ps",[["B",63],["D",61],["C",56],["E",51],["A",39]],270);
   bars("lg",[["D",126],["C",111],["B",106],["E",103],["A",94]],540);
 
-  // countdown to exam (Dec 26)
-  var now=new Date(),ex=new Date(now.getFullYear(),11,26);
-  var d=Math.ceil((ex-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
-  if(d>=0)document.getElementById("days").textContent="离考试约 "+d+" 天";
+  // countdown + settings (exam date, backup)
+  var ex=exam(),d=Math.round((ex-today0)/864e5),dEl=document.getElementById("days"),sp=document.getElementById("setp");
+  dEl.textContent=d>0?"离考试 "+d+" 天（"+(ex.getMonth()+1)+"/"+ex.getDate()+"）":d===0?"今天考试，加油！":"考试已过，点“设置”填下一次考试日期";
+  var di=document.getElementById("exdate");di.value=ymd(ex);
+  document.getElementById("setbtn").onclick=function(){sp.hidden=!sp.hidden};
+  if(d<0)sp.hidden=false;
+  document.getElementById("exsave").onclick=function(){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(di.value)){alert("请先选一个日期");return}
+    if(di.value===ymd(ex)){sp.hidden=true;return}
+    if(!confirm("考试日期改成 "+di.value+"？35 天冲刺的打勾记录会清空，其他做题记录保留。"))return;
+    st.exam=di.value;st.p35={};st.p35e=di.value;save(st);location.reload();
+  };
+  document.getElementById("bkout").onclick=function(){
+    var b=new Blob([JSON.stringify({app:"kaoyan199",ver:1,saved:new Date().toISOString(),data:st})],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="kaoyan199-backup-"+ymd(new Date())+".json";
+    document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+  };
+  document.getElementById("bkin").onchange=function(e){
+    var f=e.target.files[0];if(!f)return;var r=new FileReader();
+    r.onload=function(){var o;try{o=JSON.parse(r.result)}catch(x){o=null}
+      if(!o||o.app!=="kaoyan199"||typeof o.data!=="object"){alert("这不是本站的备份文件");e.target.value="";return}
+      if(!confirm("用备份（"+String(o.saved||"").slice(0,10)+"）覆盖现在这台电脑上的全部进度？")){e.target.value="";return}
+      save(o.data);location.reload();};
+    r.readAsText(f);
+  };
 })();
 </script>
+<script src="logic.js"></script>
 <script src="writing.js"></script>
 <script src="sprint.js"></script>
 <script src="quiz.js"></script>
+<script src="lq.js"></script>
 </body>
 </html>
