@@ -240,6 +240,82 @@ function answer(o){
   Z.it[q[2]]=s;var d=today();d.n++;if(ok)d.ok++;save();updPill();
 }
 
+
+// ---------------- 错题回炉：从你自己做错的真题出题 ----------------
+// 逻辑错题：① 这是哪类题 → ② 第一步怎么做 → ③ 再做原题；数学错题：① 突破口 → ② 再做原题。原题做对就移出错题本。
+var TY={
+ "削弱":["削弱（质疑）","先找论点和论据，再找能把两者切断的选项：另有原因、举反例、论据不成立"],
+ "加强":["加强（支持）","先找论点和论据，再找能给两者搭桥、或排除其他原因的选项"],
+ "假设":["假设（前提）","找论据到论点之间缺的那一环：把这个选项否定掉，论证就不成立"],
+ "解释":["解释现象","找出题干里看起来矛盾的两件事，选能让两件事同时成立的"],
+ "评价":["论证方式 / 相似 / 评价","先看题干是怎么推出结论的（结构），再找结构一样的选项或指出漏洞"],
+ "形式":["形式逻辑推理","先把每句话写成箭头（如果 A 则 B 写成 A→B），再串起来推，记得用逆否"],
+ "综合":["综合推理（排序 / 分组 / 填表）","先画表格或排序，从最确定的条件（数字、唯一、必须）开始填"],
+ "概括":["概括结论","只选题干直接说过、能推出来的，不加自己的想法，小心“一定、所有”这种绝对的词"]
+};
+var LET="ABCDE";
+function lgR(){st.lg=st.lg||{};st.lg.r=st.lg.r||{};return st.lg.r}
+function wrongList(){
+  var out=[],L=window.K199L||[],r=lgR();
+  L.forEach(function(x){var id=x[0]+"-"+x[1];if(r[id]&&r[id].w)out.push({src:"l",id:id,q:x})});
+  (K.mathQ||[]).forEach(function(q){if(st.res&&st.res[q.id]===false)out.push({src:"m",id:q.id,q:q})});
+  return out;
+}
+function pick3(all,right){return shuffle(all.filter(function(x){return x!==right})).slice(0,3)}
+var wv=null; // {list,i,step,picked,opts}
+function wSteps(it){return it.src==="l"?3:2}
+function wStart(){var l=shuffle(wrongList()).slice(0,5);if(!l.length)return;wv={list:l,i:0,step:0,picked:null,ok:0,n:0};wPrep()}
+function wPrep(){
+  var it=wv.list[wv.i];wv.picked=null;
+  if(it.src==="l"){var t=it.q[6]||"概括",keys=Object.keys(TY);
+    if(wv.step===0)wv.opts=shuffle([t].concat(pick3(keys,t))).map(function(k){return {v:k,h:esc(TY[k][0]),ok:k===t}});
+    else if(wv.step===1)wv.opts=shuffle([t].concat(pick3(keys,t))).map(function(k){return {v:k,h:esc(TY[k][1]),ok:k===t}});
+    else wv.opts=it.q[3].map(function(o,i){return {v:i,h:o,ok:i===it.q[4]}});
+  }else{var q=it.q;
+    if(wv.step===0){var ks=[];(K.mathQ||[]).forEach(function(x){if(x.k&&x.k!=="计时模拟"&&ks.indexOf(x.k)<0)ks.push(x.k)});
+      wv.opts=shuffle([q.k].concat(pick3(ks,q.k))).map(function(k){return {v:k,h:esc(k),ok:k===q.k}})}
+    else wv.opts=q.o.map(function(o,i){return {v:LET[i],h:esc(o),ok:LET[i]===q.a}});
+  }
+}
+function wAnswer(k){
+  if(wv.picked!==null)return;var it=wv.list[wv.i],o=wv.opts[k];wv.picked=k;wv.n++;if(o.ok)wv.ok++;
+  var last=wv.step===wSteps(it)-1;
+  if(last){ // 再做原题
+    if(it.src==="l"){var r=lgR()[it.id];r.n=(r.n||0)+1;r.ok=o.ok?1:0;r.w=o.ok?0:1}
+    else if(o.ok)st.res[it.id]=true;
+  }
+  var d=today();d.n++;if(o.ok)d.ok++;save();updPill();
+}
+function wNext(){var it=wv.list[wv.i];
+  if(wv.step<wSteps(it)-1){wv.step++;wPrep();return}
+  wv.i++;wv.step=0;if(wv.i>=wv.list.length){wv.done=1;return}wPrep();
+}
+function wStem(it){
+  if(it.src==="l")return '<div class="lqstem">'+it.q[2]+'</div>';
+  return '<div class="qstem">'+esc(it.q.s)+'</div>';
+}
+function wHtml(){
+  var n=wrongList().length;
+  if(!wv)return '<div class="card"><div class="row"><h3>错题回炉 · 专门练你自己做错的题</h3><span class="small">错题本 '+n+' 题</span></div>'
+    +(n?'<p class="small">每道错题拆成小步：先认出题型 → 想清楚第一步怎么做 → 再做一遍原题。原题做对就移出错题本。一轮最多 5 道。</p><div class="acts"><button class="pri" data-wgo="1">开始错题回炉（'+Math.min(5,n)+' 道）</button></div>'
+      :'<p class="small">还没有错题。去「逻辑真题」做今天的 15 题，或在「真题练习」做数学题，做错的会自动来这里。</p><div class="acts"><button data-lq="daily">去做逻辑 15 题</button><button data-t-go="drill">去做数学真题</button></div>')+'</div>';
+  if(wv.done){var h='<div class="card"><h3>这一轮错题回炉做完了</h3><p>答对 <b>'+wv.ok+'</b> / '+wv.n+' 步。错题本还剩 '+n+' 题。</p><div class="acts">'+(n?'<button class="pri" data-wgo="1">再来一轮</button>':'')+'<button data-wq="1">回到刷题</button></div></div>';return h}
+  var it=wv.list[wv.i],st3=wSteps(it),p=wv.picked,last=wv.step===st3-1;
+  var src=it.src==="l"?it.q[0]+" 年逻辑第 "+it.q[1]+" 题":"数学 "+it.id.replace("-"," 年第 ")+" 题";
+  var ask=it.src==="l"?["这道题是哪一类？","看到这类题，第一步该做什么？","再做一遍原题"][wv.step]:["这道题最快的突破口是？","再做一遍原题"][wv.step];
+  var h='<div class="card qzq"><div class="qmeta"><span>错题回炉 · 第 '+(wv.i+1)+' / '+wv.list.length+' 道 · 第 '+(wv.step+1)+' / '+st3+' 步</span><span>'+src+'（你上次做错了）</span></div>'
+   +'<div class="big2"><b>'+ask+'</b></div>'+wStem(it)+'<div class="opts">'
+   +wv.opts.map(function(o,k){var c="";if(p!==null){if(o.ok)c="right";else if(k===p)c="wrong"}return '<button data-wo="'+k+'" class="'+c+'"'+(p!==null?" disabled":"")+'><b>'+LET[k]+'</b><span>'+o.h+'</span></button>'}).join("")+'</div>';
+  if(p!==null){var ok=wv.opts[p].ok,ex="";
+    if(it.src==="l"){var t=TY[it.q[6]||"概括"];ex=wv.step===0?"这是「"+t[0]+"」题。看最后一句问法就能认出来。":wv.step===1?"第一步："+t[1]:""}
+    else ex=wv.step===0?"突破口：「"+it.q.k+"」。":"";
+    h+='<div class="expl">'+(ok?"✔ 对了！":"✘ 不对。")+(last?(ok?" 这道题移出错题本。":" 还留在错题本里，下次再来。"):"")+(ex?"\n"+esc(ex):"")+'</div>';
+    if(last)h+=it.src==="l"?'<div class="lqex"><b>解析</b>'+it.q[5]+'</div>':'<div class="expl">'+esc(it.q.e)+'</div>';
+    h+='<div class="qnav"><button data-wq="1">先停下</button><button class="pri" data-wn="1">下一步（回车）</button></div>';
+  }else h+='<p class="small">可以直接按键盘 1–'+wv.opts.length+' 选。</p>';
+  return h+'</div>';
+}
+
 // ---------------- 页面 ----------------
 var box=document.getElementById("qzbox");if(!box)return;
 function bar(n,m){return '<span class="qzbar"><span style="width:'+Math.min(100,m?n/m*100:0)+'%"></span></span>'}
@@ -250,7 +326,9 @@ function render(){
    +bar(d.n,goal)+'<p class="small">正确率 '+(d.n?Math.round(d.ok/d.n*100):0)+'%　·　连续达标 '+streak()+' 天</p></div>'
    +'<div class="qzgoal small">每天目标 '+[20,30,50].map(function(g){return '<button data-goal="'+g+'" class="'+(goal===g?"on":"")+'">'+g+' 题</button>'}).join("")+'</div></div>'
    +'<div class="qzms">'+mast+'</div><p class="small">“已记牢”= 连续答对 3 次。答错的题 3 题后会再出现；答对的题隔 1、2、4、8 天再考。</p></div>'
-   +'<div class="chips">'+CATS.map(function(c){return '<button data-qf="'+c+'" class="'+(view.f===c?"on":"")+'">'+c+'</button>'}).join("")+'</div>';
+   +wHtml()
+   +(wv?'':'<div class="chips">'+CATS.map(function(c){return '<button data-qf="'+c+'" class="'+(view.f===c?"on":"")+'">'+c+'</button>'}).join("")+'</div>');
+  if(wv){box.innerHTML=h;return}
   if(view.cur===null){h+='<div class="card"><p>这一类的题都刷完了。换一个分类，或者明天再来。</p></div>';box.innerHTML=h;return}
   var q=BANK[view.cur],s=Z.it[q[2]],p=view.picked;
   h+='<div class="card qzq"><div class="qmeta"><span>'+cat(q)+' · '+q[0]+'</span><span>'+(s?"熟练度 "+"●".repeat(Math.min(3,s.b))+"○".repeat(3-Math.min(3,s.b)):"新题")+'</span></div>'
@@ -283,6 +361,10 @@ function openCard(id){
 }
 box.addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;var D=b.dataset;
+  if(D.wgo){wStart();render();return}
+  if(D.wo!==undefined&&wv&&wv.picked===null){wAnswer(+D.wo);render();return}
+  if(D.wn){wNext();render();return}
+  if(D.wq){wv=null;render();return}
   if(D.goal){Z.goal=+D.goal;save();updPill();render();return}
   if(D.qf){view.f=D.qf;build();render();return}
   if(D.qo!==undefined&&view.picked===null){answer(view.opts[+D.qo]);render();return}
@@ -291,10 +373,17 @@ box.addEventListener("click",function(e){
 });
 document.addEventListener("keydown",function(e){
   var sec=document.getElementById("quiz");if(!sec||!sec.classList.contains("show")||(e.target.closest&&e.target.closest("input,textarea,select")))return;
+  if(wv&&!wv.done){
+    if(wv.picked===null&&/^[1-5]$/.test(e.key)&&+e.key<=wv.opts.length){wAnswer(+e.key-1);render()}
+    else if(wv.picked!==null&&e.key==="Enter"){e.preventDefault();wNext();render()}
+    return}
+  if(wv)return;
   if(view.cur===null)return;
   if(view.picked===null&&/^[1-4]$/.test(e.key)){answer(view.opts[+e.key-1]);render()}
   else if(view.picked!==null&&e.key==="Enter"){e.preventDefault();next();render()}
 });
 build();render();updPill();
+// 切到“每日刷题”时刷新（别的页刚做的错题要马上算进来）
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest('[data-t="quiz"],.qzpill');if(b)setTimeout(render,0)});
 window.K199Q={bank:BANK,cat:cat};
 })();
